@@ -1,0 +1,160 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Admin Dashboard - SecureVote{% endblock %}
+{% block page_title %}Administrator Overview{% endblock %}
+{% block page_subtitle %}Election operations, voter participation, and email audit summary{% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Registered Voters</div>
+          <div class="h3 fw-bold mb-0 mt-1">{{ metrics.total_voters }}</div>
+          <div class="small text-success mt-1">{{ metrics.eligible_voters }} eligible</div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-people"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Votes Submitted</div>
+          <div class="h3 fw-bold mb-0 mt-1 text-primary">{{ metrics.total_votes_cast }}</div>
+          <div class="small text-muted mt-1">Across all elections</div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-check2-circle"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Elections</div>
+          <div class="h3 fw-bold mb-0 mt-1">{{ metrics.total_elections }}</div>
+          <div class="small text-primary mt-1">{{ metrics.active_elections }} active &bull; {{ metrics.closed_elections }} closed</div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-calendar-event"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Candidates</div>
+          <div class="h3 fw-bold mb-0 mt-1">{{ metrics.total_candidates }}</div>
+          <div class="small text-muted mt-1">Registered profiles</div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-person-badge"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sv-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0">Elections Snapshot</h2>
+      <p class="small text-muted mb-0">Quick overview of schedules, turnout, and actions.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('admin.elections') }}" class="btn btn-navy btn-sm px-3">
+        <i class="bi bi-plus-circle me-1"></i>Manage Elections
+      </a>
+      <a href="{{ url_for('admin.candidates') }}" class="btn btn-soft-blue btn-sm px-3">
+        <i class="bi bi-person-plus me-1"></i>Manage Candidates
+      </a>
+      <a href="{{ url_for('admin.voters') }}" class="btn btn-outline-secondary btn-sm px-3">
+        <i class="bi bi-people me-1"></i>Manage Voters
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Election Title</th>
+          <th>Status</th>
+          <th>Window</th>
+          <th>Candidates</th>
+          <th>Votes Cast</th>
+          <th class="text-end">Results</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for el in metrics.elections %}
+          <tr>
+            <td class="fw-semibold">{{ el.title }}</td>
+            <td><span class="badge text-bg-{{ el.badge_class }} rounded-pill">{{ el.status_label }}</span></td>
+            <td class="small text-muted">
+              {{ el.start_date_dt.strftime('%b %d, %Y %H:%M') }} &ndash; {{ el.end_date_dt.strftime('%b %d, %Y %H:%M') }}
+            </td>
+            <td>{{ el.candidate_count }}</td>
+            <td class="fw-bold">{{ el.vote_count }}</td>
+            <td class="text-end">
+              {% if el.is_results_published %}
+                <a href="{{ url_for('admin.results', election_id=el.id) }}" class="btn btn-soft-blue btn-sm">
+                  View Results
+                </a>
+              {% else %}
+                <span class="small text-muted">Available after close</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">No elections created yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sv-card p-4">
+  <h2 class="h5 fw-bold mb-3">Recent Email Notifications</h2>
+  {% if metrics.recent_notifications %}
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr>
+            <th>Recipient</th>
+            <th>Type</th>
+            <th>Election</th>
+            <th>Status</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in metrics.recent_notifications %}
+            <tr>
+              <td class="small">{{ n.recipient_email }}</td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ n.notification_type }}</span>
+              </td>
+              <td class="small text-muted">{{ n.election_title or 'N/A' }}</td>
+              <td>
+                {% if n.status == 'SENT' %}
+                  <span class="badge text-bg-success rounded-pill">Sent</span>
+                {% elif n.status == 'SUPPRESSED' %}
+                  <span class="badge text-bg-info rounded-pill">Simulated</span>
+                {% else %}
+                  <span class="badge text-bg-danger rounded-pill">Failed</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ n.sent_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">No email notifications dispatched yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

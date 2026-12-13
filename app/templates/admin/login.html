@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login - SecureVote{% endblock %}
+{% block content %}
+<div class="sv-auth-wrapper">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="sv-card p-4 p-md-5">
+          <div class="text-center mb-4">
+            <span class="sv-badge-pill mb-2"><i class="bi bi-shield-fill-check"></i> Administrator Portal</span>
+            <h1 class="h3 fw-bold mb-1">Admin Sign In</h1>
+            <p class="text-muted small mb-0">Manage elections, candidates, voters, and official results.</p>
+          </div>
+
+          <form method="post" action="{{ url_for('admin.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next_url }}">
+
+            <div class="mb-3">
+              <label for="identifier" class="form-label fw-semibold small">Username or Email</label>
+              <input type="text" class="form-control" id="identifier" name="identifier"
+                     value="{{ identifier }}" placeholder="admin" required autofocus>
+            </div>
+
+            <div class="mb-4">
+              <label for="password" class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="password" name="password"
+                     placeholder="Enter admin password" required>
+            </div>
+
+            <button type="submit" class="btn btn-navy w-100 py-2">
+              <i class="bi bi-unlock me-1"></i>Access Admin Dashboard
+            </button>
+          </form>
+
+          <hr class="my-4">
+          <div class="text-center small">
+            <a href="{{ url_for('voter.login') }}" class="text-muted text-decoration-none">&larr; Switch to Voter Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

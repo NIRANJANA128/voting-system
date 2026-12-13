@@ -1,0 +1,174 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Voter Management - SecureVote{% endblock %}
+{% block page_title %}Voter Management{% endblock %}
+{% block page_subtitle %}Register voters, manage eligibility, and inspect participation counts{% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sv-card p-4">
+      <h2 class="h5 fw-bold mb-3">Register New Voter</h2>
+      <form method="post" action="{{ url_for('admin.voters') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Full Name</label>
+          <input type="text" name="full_name" class="form-control" placeholder="Full Name" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Voter ID</label>
+          <input type="text" name="voter_id" class="form-control" placeholder="e.g., VOT-2026-006" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Email Address</label>
+          <input type="email" name="email" class="form-control" placeholder="voter@example.edu" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Phone Number</label>
+          <input type="tel" name="phone_number" class="form-control" placeholder="+91-9876543210" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Initial Password (min 8 chars)</label>
+          <input type="password" name="password" class="form-control" minlength="8" required>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="is_eligible" id="newVoterEligible" checked>
+          <label class="form-check-label small fw-medium" for="newVoterEligible">Eligible to vote</label>
+        </div>
+
+        <button type="submit" class="btn btn-navy w-100">
+          <i class="bi bi-person-plus me-1"></i>Register Voter
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sv-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Registered Voters ({{ voters|length }})</h2>
+        <form method="get" action="{{ url_for('admin.voters') }}" class="d-flex flex-wrap gap-2">
+          <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm"
+                 placeholder="Search name, ID, email..." style="width: 210px;">
+          <select name="eligibility" class="form-select form-select-sm" style="width: 130px;">
+            <option value="all" {% if eligibility == 'all' %}selected{% endif %}>All Status</option>
+            <option value="eligible" {% if eligibility == 'eligible' %}selected{% endif %}>Eligible</option>
+            <option value="ineligible" {% if eligibility == 'ineligible' %}selected{% endif %}>Ineligible</option>
+          </select>
+          <button type="submit" class="btn btn-soft-blue btn-sm">Filter</button>
+        </form>
+      </div>
+
+      {% if voters %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Voter</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Votes</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in voters %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ v.full_name }}</div>
+                    <div class="small text-primary">{{ v.voter_id }}</div>
+                  </td>
+                  <td>
+                    <div class="small">{{ v.email }}</div>
+                    <div class="small text-muted">{{ v.phone_number }}</div>
+                  </td>
+                  <td>
+                    {% if v.is_eligible %}
+                      <span class="badge text-bg-success rounded-pill">Eligible</span>
+                    {% else %}
+                      <span class="badge text-bg-secondary rounded-pill">Ineligible</span>
+                    {% endif %}
+                  </td>
+                  <td class="fw-semibold">{{ v.elections_voted }}</td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <button type="button"
+                              class="btn btn-soft-blue btn-sm"
+                              data-bs-toggle="modal"
+                              data-bs-target="#editVoterModal"
+                              data-action="{{ url_for('admin.edit_voter', voter_db_id=v.id) }}"
+                              data-name="{{ v.full_name }}"
+                              data-code="{{ v.voter_id }}"
+                              data-email="{{ v.email }}"
+                              data-phone="{{ v.phone_number }}"
+                              data-eligible="{{ '1' if v.is_eligible else '0' }}">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <form method="post" action="{{ url_for('admin.toggle_voter', voter_db_id=v.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" title="Toggle eligibility">
+                          <i class="bi bi-shield-slash"></i>
+                        </button>
+                      </form>
+                      <form method="post" action="{{ url_for('admin.remove_voter', voter_db_id=v.id) }}"
+                            onsubmit="return confirm('Delete voter {{ v.full_name }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-5">No voters matched your search criteria.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Voter Modal -->
+<div class="modal fade" id="editVoterModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4">
+      <form method="post" id="editVoterForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Voter Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Full Name</label>
+            <input type="text" name="full_name" id="editVoterName" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Voter ID</label>
+            <input type="text" name="voter_id" id="editVoterCode" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Email Address</label>
+            <input type="email" name="email" id="editVoterEmail" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Phone Number</label>
+            <input type="tel" name="phone_number" id="editVoterPhone" class="form-control" required>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_eligible" id="editVoterEligible">
+            <label class="form-check-label small fw-medium" for="editVoterEligible">Eligible to vote</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-navy">Save Voter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

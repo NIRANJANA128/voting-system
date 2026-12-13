@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}SecureVote – Email-Based Online Voting Management System{% endblock %}
+{% block content %}
+<section class="sv-hero py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="sv-badge-pill mb-3">
+          <i class="bi bi-envelope-check"></i> Email-Enabled Online Voting Platform
+        </span>
+        <h1 class="display-5 fw-bolder text-dark mb-3" style="letter-spacing: -0.02em;">
+          Transparent, Structured Online Elections with Automated Email Verification
+        </h1>
+        <p class="lead text-muted mb-4">
+          SecureVote streamlines organizational and campus elections: eligible voters receive
+          automated invitations, review verified candidate profiles, cast a single ballot protected
+          by database constraints, and receive an instant confirmation reference.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('voter.register') }}" class="btn btn-navy btn-lg px-4">
+            <i class="bi bi-person-plus me-2"></i>Register as Voter
+          </a>
+          <a href="{{ url_for('voter.login') }}" class="btn btn-soft-blue btn-lg px-4">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Voter Sign In
+          </a>
+          <a href="{{ url_for('admin.login') }}" class="btn btn-outline-secondary btn-lg px-4">
+            <i class="bi bi-shield-lock me-2"></i>Admin Portal
+          </a>
+        </div>
+        <div class="alert alert-light border mt-4 mb-0 small text-muted">
+          <i class="bi bi-info-circle text-primary me-1"></i>
+          <strong>Academic Demo Notice:</strong> SecureVote is an educational internship demonstration
+          project and does not claim independently verified election integrity for public statutory elections.
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="sv-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fw-bold text-dark">Portal Live Snapshot</span>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">MySQL + Flask</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small text-muted">Active Elections</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ active_elections|length }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small text-muted">Registered Voters</div>
+                <div class="h3 fw-bold mb-0 text-dark">{{ total_voters }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small text-muted">Upcoming</div>
+                <div class="h3 fw-bold mb-0 text-info">{{ upcoming_elections|length }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 bg-light border">
+                <div class="small text-muted">Closed &amp; Published</div>
+                <div class="h3 fw-bold mb-0 text-secondary">{{ closed_elections|length }}</div>
+              </div>
+            </div>
+          </div>
+          <hr class="my-3">
+          <div class="small text-muted d-flex align-items-center gap-2">
+            <i class="bi bi-lock-fill text-success"></i>
+            <span>One-vote-per-election enforced via MySQL UNIQUE constraints &amp; transactions.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="workflow" class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="sv-badge-pill mb-2">Voting Workflow</span>
+      <h2 class="h3 fw-bold">How SecureVote Works</h2>
+      <p class="text-muted">Designed for clarity, accountability, and smooth voter participation.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="sv-card sv-card-hover p-4 h-100">
+          <div class="sv-kpi-icon mb-3"><i class="bi bi-person-check"></i></div>
+          <h3 class="h6 fw-bold">1. Register &amp; Authenticate</h3>
+          <p class="small text-muted mb-0">
+            Voters register with their unique Voter ID and email. Duplicate registrations are blocked automatically.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="sv-card sv-card-hover p-4 h-100">
+          <div class="sv-kpi-icon mb-3"><i class="bi bi-envelope-paper"></i></div>
+          <h3 class="h6 fw-bold">2. Email Invitation</h3>
+          <p class="small text-muted mb-0">
+            When an election opens, eligible voters receive an email with instructions, deadline, and direct dashboard link.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="sv-card sv-card-hover p-4 h-100">
+          <div class="sv-kpi-icon mb-3"><i class="bi bi-check2-circle"></i></div>
+          <h3 class="h6 fw-bold">3. Confirm &amp; Cast Vote</h3>
+          <p class="small text-muted mb-0">
+            Review candidates, confirm your choice on the verification screen, and submit one irreversible ballot.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="sv-card sv-card-hover p-4 h-100">
+          <div class="sv-kpi-icon mb-3"><i class="bi bi-receipt-cutoff"></i></div>
+          <h3 class="h6 fw-bold">4. Reference Receipt</h3>
+          <p class="small text-muted mb-0">
+            Receive a unique confirmation reference by email and screen—without revealing your chosen candidate.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="elections" class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Current &amp; Recent Elections</h2>
+        <p class="text-muted small mb-0">Sign in to view candidates and cast your ballot in active elections.</p>
+      </div>
+      <a href="{{ url_for('voter.login') }}" class="btn btn-soft-blue btn-sm px-3">Open Voter Portal</a>
+    </div>
+
+    <div class="row g-4">
+      {% set showcase = active_elections + upcoming_elections + closed_elections %}
+      {% for el in showcase[:6] %}
+        <div class="col-md-6 col-lg-4">
+          <div class="sv-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge text-bg-{{ el.badge_class }} rounded-pill">{{ el.status_label }}</span>
+              <span class="small text-muted">{{ el.candidate_count }} candidates</span>
+            </div>
+            <h3 class="h6 fw-bold mb-2">{{ el.title }}</h3>
+            <p class="small text-muted flex-grow-1">{{ el.description }}</p>
+            <div class="small text-muted border-top pt-3 mt-2">
+              <div><i class="bi bi-calendar3 me-1"></i>Ends: {{ el.end_date_dt.strftime('%b %d, %Y %I:%M %p') }}</div>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col-12">
+          <div class="sv-card p-4 text-center text-muted">
+            No elections have been scheduled yet. Sign in as an administrator to create an election.
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Candidate Management - SecureVote{% endblock %}
+{% block page_title %}Candidate Management{% endblock %}
+{% block page_subtitle %}Add, edit, or remove candidate profiles and associate them with elections{% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sv-card p-4">
+      <h2 class="h5 fw-bold mb-3">Add New Candidate</h2>
+      <form method="post" action="{{ url_for('admin.candidates') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Associated Election</label>
+          <select name="election_id" class="form-select" required>
+            <option value="">Select election...</option>
+            {% for el in elections %}
+              <option value="{{ el.id }}" {% if selected_election_id == el.id %}selected{% endif %}>
+                {{ el.title }} ({{ el.status_label }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Candidate ID</label>
+          <input type="text" name="candidate_code" class="form-control" placeholder="e.g., CAND-SC-04" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Candidate Name</label>
+          <input type="text" name="full_name" class="form-control" placeholder="Full name" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Party or Organization (optional)</label>
+          <input type="text" name="party_name" class="form-control" placeholder="e.g., Student Progress Alliance">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Profile Photo (PNG/JPG/WEBP, max 2MB)</label>
+          <input type="file" name="profile_image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Candidate Description / Manifesto</label>
+          <textarea name="description" rows="4" class="form-control" placeholder="Key platform goals and qualifications..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-navy w-100">
+          <i class="bi bi-plus-lg me-1"></i>Add Candidate
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sv-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Registered Candidates ({{ candidates|length }})</h2>
+        <form method="get" action="{{ url_for('admin.candidates') }}" class="d-flex gap-2">
+          <select name="election_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Elections</option>
+            {% for el in elections %}
+              <option value="{{ el.id }}" {% if selected_election_id == el.id %}selected{% endif %}>
+                {{ el.title }}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      {% if candidates %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>ID &amp; Election</th>
+                <th>Party / Org</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in candidates %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if c.profile_image %}
+                        <img src="{{ url_for('static', filename=c.profile_image) }}" alt="{{ c.full_name }}" class="sv-avatar-sm">
+                      {% else %}
+                        <span class="sv-avatar-sm-placeholder">{{ c.full_name[:2]|upper }}</span>
+                      {% endif %}
+                      <div>
+                        <div class="fw-semibold">{{ c.full_name }}</div>
+                        <div class="small text-muted text-truncate" style="max-width: 240px;">{{ c.description }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="small fw-semibold text-primary">{{ c.candidate_code }}</div>
+                    <div class="small text-muted">{{ c.election_title }}</div>
+                  </td>
+                  <td class="small">{{ c.party_name or 'Independent' }}</td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <button type="button"
+                              class="btn btn-soft-blue btn-sm"
+                              data-bs-toggle="modal"
+                              data-bs-target="#editCandidateModal"
+                              data-action="{{ url_for('admin.edit_candidate', candidate_id=c.id) }}"
+                              data-code="{{ c.candidate_code }}"
+                              data-name="{{ c.full_name }}"
+                              data-party="{{ c.party_name or '' }}"
+                              data-election="{{ c.election_id }}"
+                              data-desc="{{ c.description }}">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <form method="post" action="{{ url_for('admin.remove_candidate', candidate_id=c.id) }}"
+                            onsubmit="return confirm('Delete candidate {{ c.full_name }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-5">No candidates found for this filter.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Candidate Modal -->
+<div class="modal fade" id="editCandidateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4">
+      <form method="post" id="editCandidateForm" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Edit Candidate Profile</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Associated Election</label>
+            <select name="election_id" id="editCandElection" class="form-select" required>
+              {% for el in elections %}
+                <option value="{{ el.id }}">{{ el.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Candidate ID</label>
+            <input type="text" name="candidate_code" id="editCandCode" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Candidate Name</label>
+            <input type="text" name="full_name" id="editCandName" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Party or Organization</label>
+            <input type="text" name="party_name" id="editCandParty" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Replace Photo (optional)</label>
+            <input type="file" name="profile_image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold small">Description</label>
+            <textarea name="description" id="editCandDesc" rows="3" class="form-control" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-navy">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

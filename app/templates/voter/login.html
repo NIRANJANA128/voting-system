@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Voter Login - SecureVote{% endblock %}
+{% block content %}
+<div class="sv-auth-wrapper">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="sv-card p-4 p-md-5">
+          <div class="text-center mb-4">
+            <span class="sv-badge-pill mb-2"><i class="bi bi-shield-lock"></i> Voter Authentication</span>
+            <h1 class="h3 fw-bold mb-1">Voter Sign In</h1>
+            <p class="text-muted small mb-0">Access your voting dashboard with your Email or Voter ID.</p>
+          </div>
+
+          <form method="post" action="{{ url_for('voter.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next_url }}">
+
+            <div class="mb-3">
+              <label for="identifier" class="form-label fw-semibold small">Email Address or Voter ID</label>
+              <input type="text" class="form-control" id="identifier" name="identifier"
+                     value="{{ identifier }}" placeholder="voter@example.edu or VOT-2026-001" required autofocus>
+            </div>
+
+            <div class="mb-4">
+              <label for="password" class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="password" name="password"
+                     placeholder="Enter your password" required>
+            </div>
+
+            <button type="submit" class="btn btn-navy w-100 py-2">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Dashboard
+            </button>
+          </form>
+
+          <hr class="my-4">
+          <div class="d-flex justify-content-between small">
+            <a href="{{ url_for('voter.register') }}" class="text-decoration-none fw-semibold">Register new voter</a>
+            <a href="{{ url_for('admin.login') }}" class="text-muted text-decoration-none">Admin Login &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "dashboard_base.html" %}
+{% block title %}{{ election.title }} - Candidates{% endblock %}
+{% block page_title %}{{ election.title }}{% endblock %}
+{% block page_subtitle %}Candidate Profiles &amp; Ballot Selection{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-3">
+  <a href="{{ url_for('voter.dashboard') }}" class="btn btn-light btn-sm border rounded-3">
+    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+  </a>
+</div>
+
+<div class="sv-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <span class="badge text-bg-{{ election.badge_class }} rounded-pill mb-2">{{ election.status_label }}</span>
+      <h2 class="h5 fw-bold mb-1">{{ election.title }}</h2>
+      <p class="text-muted small mb-2">{{ election.description }}</p>
+      <div class="alert alert-primary bg-primary-subtle border-0 text-dark small mb-0">
+        <strong>Voting Instructions:</strong> {{ election.voting_instructions }}
+      </div>
+    </div>
+    <div class="small text-muted text-lg-end">
+      <div><strong>Starts:</strong> {{ election.start_date_dt.strftime('%b %d, %Y %I:%M %p') }}</div>
+      <div><strong>Deadline:</strong> {{ election.end_date_dt.strftime('%b %d, %Y %I:%M %p') }}</div>
+    </div>
+  </div>
+</div>
+
+{% if existing_receipt %}
+  <div class="alert alert-success rounded-4 border-success-subtle d-flex flex-wrap justify-content-between align-items-center gap-3 p-4 mb-4">
+    <div>
+      <h3 class="h6 fw-bold mb-1"><i class="bi bi-check-circle-fill me-2"></i>Ballot Already Submitted</h3>
+      <p class="small mb-0">
+        You have already voted in this election. Reference:
+        <code class="fw-bold">{{ existing_receipt.reference_number }}</code>
+      </p>
+    </div>
+    <a href="{{ url_for('voter.vote_success', reference_number=existing_receipt.reference_number) }}"
+       class="btn btn-success btn-sm px-3">View Confirmation Receipt</a>
+  </div>
+{% elif not election.is_voting_open %}
+  <div class="alert alert-warning rounded-4 p-4 mb-4">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    Voting is currently <strong>{{ election.status_label }}</strong>. Ballots can only be cast while the election is active and within its scheduled dates.
+  </div>
+{% endif %}
+
+{% if candidates %}
+  <form method="post" action="{{ url_for('voter.confirm_vote', election_id=election.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3 mb-4">
+      {% for cand in candidates %}
+        <div class="col-md-6">
+          <label class="sv-candidate-card p-4 h-100 d-block" data-candidate-name="{{ cand.full_name }}">
+            <div class="d-flex align-items-start gap-3">
+              {% if cand.profile_image %}
+                <img src="{{ url_for('static', filename=cand.profile_image) }}"
+                     alt="{{ cand.full_name }}" class="sv-avatar">
+              {% else %}
+                <div class="sv-avatar-placeholder">{{ cand.full_name[:2]|upper }}</div>
+              {% endif %}
+              <div class="flex-grow-1 min-width-0">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="small text-primary fw-semibold">{{ cand.candidate_code }}</div>
+                    <h3 class="h6 fw-bold mb-0">{{ cand.full_name }}</h3>
+                    {% if cand.party_name %}
+                      <div class="small text-muted">{{ cand.party_name }}</div>
+                    {% else %}
+                      <div class="small text-muted">Independent</div>
+                    {% endif %}
+                  </div>
+                  {% if election.is_voting_open and not existing_receipt %}
+                    <input class="form-check-input mt-1 fs-5" type="radio"
+                           name="candidate_id" value="{{ cand.id }}" required>
+                  {% endif %}
+                </div>
+                <p class="small text-muted mt-2 mb-0">{{ cand.description }}</p>
+              </div>
+            </div>
+          </label>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if election.is_voting_open and not existing_receipt %}
+      <div class="sv-card p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="small fw-medium text-muted" id="selectedCandidateLabel">
+          Select one candidate above to proceed.
+        </div>
+        <button type="submit" id="continueToConfirmBtn" class="btn btn-navy px-4" disabled>
+          Review &amp; Confirm Selection <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    {% endif %}
+  </form>
+{% else %}
+  <div class="sv-card p-5 text-center text-muted">
+    No candidates have been added to this election yet.
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/voting.js') }}"></script>
+{% endblock %}

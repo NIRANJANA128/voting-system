@@ -1,0 +1,146 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Election Results Dashboard - SecureVote{% endblock %}
+{% block page_title %}Election Results Dashboard{% endblock %}
+{% block page_subtitle %}Official turnout and candidate vote counts published after election closure{% endblock %}
+
+{% block dashboard_content %}
+<div class="sv-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="small text-muted">Select Election</div>
+      <h2 class="h5 fw-bold mb-0">
+        {% if results %}{{ results.election.title }}{% else %}No Elections Found{% endif %}
+      </h2>
+    </div>
+    {% if elections %}
+      <form method="get" class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm" onchange="if(this.value) window.location.href=this.value;">
+          {% for el in elections %}
+            <option value="{{ url_for('admin.results', election_id=el.id) }}"
+                    {% if selected_id == el.id %}selected{% endif %}>
+              {{ el.title }} ({{ el.status_label }})
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if results %}
+  {% if not results.election.is_results_published %}
+    <div class="sv-card p-5 text-center">
+      <div class="sv-kpi-icon mx-auto mb-3"><i class="bi bi-lock-fill"></i></div>
+      <h3 class="h5 fw-bold mb-2">Results Are Sealed Until Election Closure</h3>
+      <p class="text-muted mb-3">
+        This election is currently <strong>{{ results.election.status_label }}</strong>
+        and closes on <strong>{{ results.election.end_date_dt.strftime('%B %d, %Y at %I:%M %p') }}</strong>.
+        Per voting integrity rules, candidate tallies are only published after the election closes.
+      </p>
+      <a href="{{ url_for('admin.elections') }}" class="btn btn-soft-blue btn-sm px-4">
+        Manage Election Schedule
+      </a>
+    </div>
+  {% else %}
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="sv-card p-4 h-100">
+          <div class="small text-muted">Total Registered Voters</div>
+          <div class="h3 fw-bold mb-0 mt-1">{{ results.total_registered_voters }}</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="sv-card p-4 h-100">
+          <div class="small text-muted">Total Votes Cast</div>
+          <div class="h3 fw-bold mb-0 mt-1 text-primary">{{ results.total_votes_cast }}</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="sv-card p-4 h-100">
+          <div class="small text-muted">Participation Percentage</div>
+          <div class="h3 fw-bold mb-0 mt-1 text-success">{{ results.participation_percentage }}%</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="sv-card p-4 h-100">
+          <div class="small text-muted">{% if results.is_tie %}Leading (Tie){% else %}Leading Candidate{% endif %}</div>
+          <div class="h6 fw-bold mb-0 mt-2 text-dark">
+            {% if results.winners %}
+              {{ results.winners|map(attribute='full_name')|join(', ') }}
+            {% else %}
+              No votes cast
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="sv-card p-4 h-100">
+          <h3 class="h6 fw-bold mb-3">Candidate Vote Comparison</h3>
+          <div style="height: 300px;">
+            <canvas id="votesBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="sv-card p-4 h-100">
+          <h3 class="h6 fw-bold mb-3">Vote Distribution Share</h3>
+          <div style="height: 300px;">
+            <canvas id="votesDoughnutChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sv-card p-4">
+      <h3 class="h6 fw-bold mb-3">Detailed Candidate Results</h3>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Candidate ID</th>
+              <th>Party / Organization</th>
+              <th>Votes Received</th>
+              <th style="width: 220px;">Vote Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cand in results.candidates %}
+              <tr>
+                <td class="fw-semibold">{{ cand.full_name }}</td>
+                <td class="small text-primary">{{ cand.candidate_code }}</td>
+                <td class="small text-muted">{{ cand.party_name or 'Independent' }}</td>
+                <td class="fw-bold">{{ cand.vote_count }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 8px;">
+                      <div class="progress-bar bg-primary" style="width: {{ cand.vote_percentage }}%;"></div>
+                    </div>
+                    <span class="small fw-semibold">{{ cand.vote_percentage }}%</span>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">No candidates registered for this election.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script type="application/json" id="electionResultsData">
+      {{ {"candidates": results.candidates}|tojson }}
+    </script>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/results_chart.js') }}"></script>
+{% endblock %}

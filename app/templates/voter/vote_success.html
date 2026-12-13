@@ -1,0 +1,58 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Vote Submitted Successfully - SecureVote{% endblock %}
+{% block page_title %}Voting Confirmation{% endblock %}
+{% block page_subtitle %}{{ receipt.election_title }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="sv-card p-4 p-md-5 text-center">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-3"
+           style="width: 72px; height: 72px; font-size: 2rem;">
+        <i class="bi bi-check-lg"></i>
+      </div>
+      <h2 class="h3 fw-bold mb-2">Your Vote Has Been Recorded</h2>
+      <p class="text-muted mb-4">
+        Thank you for participating in <strong>{{ receipt.election_title }}</strong>.
+        Further voting for this election is now disabled for your account.
+      </p>
+
+      <div class="sv-reference-box mb-4">
+        <div class="small text-muted fw-normal mb-1" style="font-family: Inter, sans-serif; font-size: 0.8rem;">
+          UNIQUE VOTING REFERENCE NUMBER
+        </div>
+        {{ receipt.reference_number }}
+      </div>
+
+      <div class="row g-3 text-start mb-4">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="small text-muted">Election Title</div>
+            <div class="fw-semibold">{{ receipt.election_title }}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="small text-muted">Submission Timestamp</div>
+            <div class="fw-semibold">{{ receipt.submitted_at }}</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="small text-muted mb-4">
+        <i class="bi bi-shield-lock me-1"></i>
+        To preserve ballot confidentiality, this receipt and your confirmation email never display the selected candidate.
+      </p>
+
+      <div class="d-flex justify-content-center flex-wrap gap-2">
+        <a href="{{ url_for('voter.dashboard') }}" class="btn btn-navy px-4">
+          <i class="bi bi-grid me-1"></i>Return to Dashboard
+        </a>
+        <button type="button" class="btn btn-soft-blue px-4" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i>Print Receipt
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

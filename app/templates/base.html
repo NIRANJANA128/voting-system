@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SecureVote{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg sv-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" href="{{ url_for('main.landing') }}">
+        <span class="sv-brand-mark"><i class="bi bi-shield-check"></i></span>
+        <span>SecureVote</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="publicNav">
+        <ul class="navbar-nav me-auto ms-lg-4 gap-lg-2">
+          <li class="nav-item">
+            <a class="nav-link fw-medium" href="{{ url_for('main.landing') }}">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-medium" href="{{ url_for('main.landing') }}#workflow">How It Works</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link fw-medium" href="{{ url_for('main.landing') }}#elections">Elections</a>
+          </li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0">
+          {% if current_role == 'voter' %}
+            <a href="{{ url_for('voter.dashboard') }}" class="btn btn-navy btn-sm px-3">
+              <i class="bi bi-grid me-1"></i>Voter Dashboard
+            </a>
+          {% elif current_role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-navy btn-sm px-3">
+              <i class="bi bi-speedometer2 me-1"></i>Admin Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('voter.login') }}" class="btn btn-soft-blue btn-sm px-3">Voter Login</a>
+            <a href="{{ url_for('voter.register') }}" class="btn btn-navy btn-sm px-3">Register to Vote</a>
+            <a href="{{ url_for('admin.login') }}" class="btn btn-outline-secondary btn-sm px-3">Admin Portal</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container mt-3">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-top bg-white py-4 mt-5">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-muted small">
+      <div>
+        <strong class="text-dark">SecureVote</strong> &mdash; Email-Based Online Voting Management System
+      </div>
+      <div>
+        Educational internship demonstration project (not intended for public statutory elections).
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

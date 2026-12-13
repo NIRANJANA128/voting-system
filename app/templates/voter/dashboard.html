@@ -1,0 +1,145 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Voter Dashboard - SecureVote{% endblock %}
+{% block page_title %}Voter Dashboard{% endblock %}
+{% block page_subtitle %}Welcome, {{ voter.full_name }} ({{ voter.voter_id }}){% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Open Elections</div>
+          <div class="h3 fw-bold mb-0 mt-1 text-primary">{{ active_count }}</div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-check2-square"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Ballots Submitted</div>
+          <div class="h3 fw-bold mb-0 mt-1 text-success">{{ voted_count }}</div>
+        </div>
+        <div class="sv-kpi-icon text-success bg-success-subtle"><i class="bi bi-receipt"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted fw-medium">Voter Eligibility</div>
+          <div class="h5 fw-bold mb-0 mt-1 text-dark">
+            {% if voter.is_eligible %}Verified Eligible{% else %}Ineligible{% endif %}
+          </div>
+        </div>
+        <div class="sv-kpi-icon"><i class="bi bi-person-badge"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sv-card p-4 mb-4" id="elections-list">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0">Available Elections</h2>
+      <p class="small text-muted mb-0">Select an active election to view candidates and cast your single ballot.</p>
+    </div>
+  </div>
+
+  {% if elections %}
+    <div class="row g-3">
+      {% for el in elections %}
+        <div class="col-lg-6">
+          <div class="border rounded-4 p-4 h-100 d-flex flex-column bg-white">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge text-bg-{{ el.badge_class }} rounded-pill">{{ el.status_label }}</span>
+              {% if el.receipt %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                  <i class="bi bi-check-circle-fill me-1"></i>Voted
+                </span>
+              {% endif %}
+            </div>
+            <h3 class="h6 fw-bold mb-1">{{ el.title }}</h3>
+            <p class="small text-muted mb-3 flex-grow-1">{{ el.description }}</p>
+
+            <div class="small text-muted mb-3">
+              <div><i class="bi bi-clock me-1"></i>Opens: {{ el.start_date_dt.strftime('%b %d, %Y %I:%M %p') }}</div>
+              <div><i class="bi bi-hourglass-split me-1"></i>Closes: {{ el.end_date_dt.strftime('%b %d, %Y %I:%M %p') }}</div>
+              <div><i class="bi bi-people me-1"></i>{{ el.candidate_count }} Candidates</div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-auto">
+              {% if el.receipt %}
+                <a href="{{ url_for('voter.vote_success', reference_number=el.receipt.reference_number) }}"
+                   class="btn btn-soft-blue btn-sm px-3">
+                  <i class="bi bi-receipt me-1"></i>View Receipt
+                </a>
+                <a href="{{ url_for('voter.view_candidates', election_id=el.id) }}"
+                   class="btn btn-outline-secondary btn-sm px-3">
+                  View Candidates
+                </a>
+              {% elif el.is_voting_open %}
+                <a href="{{ url_for('voter.view_candidates', election_id=el.id) }}"
+                   class="btn btn-navy btn-sm px-3">
+                  <i class="bi bi-check2-square me-1"></i>Vote Now
+                </a>
+              {% else %}
+                <a href="{{ url_for('voter.view_candidates', election_id=el.id) }}"
+                   class="btn btn-outline-secondary btn-sm px-3">
+                  View Candidates
+                </a>
+              {% endif %}
+
+              {% if el.is_results_published %}
+                <a href="{{ url_for('voter.view_published_results', election_id=el.id) }}"
+                   class="btn btn-outline-primary btn-sm px-3">
+                  <i class="bi bi-bar-chart me-1"></i>Published Results
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center text-muted py-4">No elections are currently available.</div>
+  {% endif %}
+</div>
+
+<div class="sv-card p-4" id="receipts-history">
+  <h2 class="h5 fw-bold mb-3">My Voting Participation Receipts</h2>
+  {% if receipts %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Election</th>
+            <th>Reference Number</th>
+            <th>Submitted At</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in receipts %}
+            <tr>
+              <td class="fw-medium">{{ r.election_title }}</td>
+              <td><code class="fw-bold text-success">{{ r.reference_number }}</code></td>
+              <td class="small text-muted">{{ r.submitted_at }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('voter.vote_success', reference_number=r.reference_number) }}"
+                   class="btn btn-soft-blue btn-sm">Open Receipt</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">You have not submitted any ballots yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
